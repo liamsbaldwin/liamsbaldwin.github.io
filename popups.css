@@ -26,37 +26,12 @@ html.dark {
   --mercatus-link: #6fc3cc;
 }
 
-/* Inline icon after links to other sites */
-a[data-link-icon-type]::after {
-  display: inline-block;
-  margin-left: 0.16em;
-  line-height: 1;
-  vertical-align: 0.45em;
-  text-decoration: none;
-}
-
-a[data-link-icon-type="text"]::after {
-  content: attr(data-link-icon);
-  font-size: 0.55em;
-  letter-spacing: 0.02em;
-}
-
-a[data-link-icon-name="wikipedia"]::after,
 .popup-icon[data-name="wikipedia"] {
   font-family: "Linux Libertine", "Hoefler Text", Georgia, "Times New Roman", serif;
   letter-spacing: 0;
 }
 
-a[data-link-icon-name="wikipedia"]::after {
-  font-size: 0.68em;
-  vertical-align: 0.32em;
-}
-
-a[data-link-icon-type="svg"]::after,
 .popup-icon-svg {
-  content: "";
-  width: 0.55em;
-  height: 0.55em;
   background-color: currentColor;
   -webkit-mask: var(--link-icon) center / contain no-repeat;
   mask: var(--link-icon) center / contain no-repeat;
@@ -178,6 +153,24 @@ a[data-link-icon-type="svg"]::after,
   overflow: hidden;
 }
 
+/* Justified on both sides; a long word at a line end is hyphenated
+   rather than leaving wide gaps */
+.popup-text p,
+.popup-text li {
+  text-align: justify;
+  hyphens: auto;
+}
+
+/* Pages from this site get a little more room, enough for a row of covers */
+.popup-local {
+  --popup-text-height: 16em;
+}
+
+/* Titles of pages on this site read as headings, not links */
+.popup-local .popup-title {
+  color: var(--text);
+}
+
 .popup-text > :last-child,
 .popup-text > :last-child > :last-child {
   margin-bottom: 0;
@@ -212,13 +205,14 @@ html.dark .popup-style-wikipedia .popup-logo {
   filter: invert(1);
 }
 
-.popup-style-wikipedia .popup-title,
 .popup-style-wikipedia .popup-text {
   font-family: sans-serif;
 }
 
+/* Wikipedia's article-title face */
 .popup-style-wikipedia .popup-title {
-  font-size: 19px;
+  font-family: "Linux Libertine", "Georgia", "Times", "Source Serif Pro", serif;
+  font-size: 21px;
   color: var(--wiki-text);
 }
 
@@ -229,8 +223,6 @@ html.dark .popup-style-wikipedia .popup-logo {
 }
 
 .popup-style-wikipedia .popup-text p {
-  text-align: left;
-  hyphens: manual;
   margin-bottom: 8px;
 }
 
@@ -266,11 +258,6 @@ html.dark .popup-style-mercatus .popup-logo {
 .popup-style-mercatus .popup-text {
   font-size: 14.5px;
   line-height: 1.65;
-}
-
-.popup-style-mercatus .popup-text p {
-  text-align: left;
-  hyphens: manual;
 }
 
 .popup-style-mercatus .popup-text a {
@@ -337,8 +324,15 @@ html.dark .popup-style-mercatus .popup-logo {
   display: none;
 }
 
+/* Book covers: one row, together exactly as wide as the text */
 .popup-page .book-row {
-  gap: 12px;
+  flex-wrap: nowrap;
+  gap: 10px;
+}
+
+.popup-page .book-item {
+  flex: 1 1 0;
+  min-width: 0;
 }
 
 .popup-page h2 {
@@ -346,7 +340,7 @@ html.dark .popup-style-mercatus .popup-logo {
 }
 
 .popup-page .book-card {
-  width: 64px;
+  width: 100%;
   border-radius: 8px;
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
 }

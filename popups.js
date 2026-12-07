@@ -24,7 +24,10 @@
   // Sources whose popups get their own logo, title font and text style.
   const SOURCE_STYLES = {
     wikipedia: { logo: new URL("previews/wikipedia-w.png", scriptUrl).href },
-    mercatus: { font: "https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600&display=swap" },
+    mercatus: {
+      logo: new URL("previews/mercatus-mark.png", scriptUrl).href,
+      font: "https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600&display=swap",
+    },
   };
 
   // ── Link icons ──────────────────────────────────────────────────────────
@@ -52,8 +55,8 @@
     [/(^|\.)mercatus\.org$/, "MC"],
     [/(^|\.)fee\.org$/, "FEE"],
     [/(^|\.)stlouisfed\.org$/, "FRB"],
-    [/(^|\.)gwern\.net$/, "𝛘"],
-    [/(^|\.)arxiv\.org$/, "𝛘", "arxiv"],
+    [/(^|\.)gwern\.net$/, "\u{1D6D8}"],
+    [/(^|\.)arxiv\.org$/, "\u{1D6D8}", "arxiv"],
   ];
   const SUBSTACK_HOSTS = /(^|\.)(substack\.com|dwarkesh\.com|betonit\.ai)$/;
 
@@ -78,19 +81,6 @@
     if (/(^|\.)(youtube\.com|youtu\.be)$/.test(url.hostname)) return { type: "svg", value: SVG_ICONS.youtube, name: "youtube" };
     if (isOwnHost(url.host)) return null;
     return { type: "svg", value: SVG_ICONS.external, name: "external" };
-  }
-
-  // Inline icon after the link text (own-site links get none, as on gwern.net).
-  function decorateLink(a) {
-    const url = parse(a);
-    if (!url) return;
-    const icon = iconFor(url);
-    if (!icon || icon.type === "site") return;
-    if (a.querySelector("img")) return; // don't tag image links
-    a.dataset.linkIconType = icon.type;
-    a.dataset.linkIconName = icon.name;
-    if (icon.type === "text") a.dataset.linkIcon = icon.value;
-    else a.style.setProperty("--link-icon", icon.value);
   }
 
   function iconElement(icon) {
@@ -171,14 +161,17 @@
       "&prop=text&section=0&page=" + encodeURIComponent(title);
     const res = await fetch(api);
     if (!res.ok) throw new Error("wikipedia " + res.status);
-    const html = (await res.json()).parse.text;
+    const parsed = (await res.json()).parse;
+    const html = parsed.text;
     const doc = new DOMParser().parseFromString(html, "text/html");
     const p = Array.from(doc.querySelectorAll(".mw-parser-output > p")).find((p) => p.textContent.trim());
     if (!p) throw new Error("no lead paragraph");
     p.querySelectorAll("sup.reference, .mw-ref, style").forEach((el) => el.remove());
     const body = document.createElement("div");
     body.appendChild(sanitize(p.outerHTML, url));
-    return { title: a.textContent.trim(), style: "wikipedia", body };
+    // Top-level popups are titled as the link reads ("Georgia College");
+    // nested ones by the article, since inline link text ("public") is often partial.
+    return { title: a.closest(".popup") ? parsed.title : a.textContent.trim(), style: "wikipedia", body };
   }
 
   async function loadLocal(url, a) {
@@ -204,7 +197,7 @@
     main.querySelectorAll("script, .theme-toggle, iframe").forEach((el) => el.remove());
     // Drop "← Back to ..." footers; they mean nothing inside a popup.
     main.querySelectorAll("p").forEach((p) => {
-      if (/^\s*←/.test(p.textContent)) p.remove();
+      if (/^\s*\u2190/.test(p.textContent)) p.remove();
     });
     // The homepage hides "Recent" entries older than 4 months with a script.
     const cutoff = new Date(new Date().getFullYear(), new Date().getMonth() - 4, 1);
@@ -242,7 +235,7 @@
         compact: true,
       };
     }
-    const meta = [entry.author, entry.date].filter(Boolean).join(" · ");
+    const meta = [entry.author, entry.date].filter(Boolean).join(" \u00b7 ");
     if (meta) {
       const p = document.createElement("p");
       p.className = "popup-meta";
@@ -306,6 +299,7 @@
 
     const pop = document.createElement("div");
     pop.className = "popup popup-" + kindOf(url);
+    pop.lang = "en"; // lets the browser hyphenate justified text
     pop._parent = parent;
     pop._link = a;
     pop.style.zIndex = ++zIndex;
@@ -324,13 +318,13 @@
     close.type = "button";
     close.className = "popup-close";
     close.setAttribute("aria-label", "Close");
-    close.textContent = "×";
+    close.textContent = "\u00d7";
     close.addEventListener("click", () => closePopup(pop));
     bar.append(iconElement(iconFor(url)), titleLink, source, close);
 
     const body = document.createElement("div");
     body.className = "popup-body";
-    body.innerHTML = '<p class="popup-loading">Loading…</p>';
+    body.innerHTML = '<p class="popup-loading">Loading\u2026</p>';
 
     pop.append(bar, body);
     document.body.appendChild(pop);
@@ -341,11 +335,14 @@
 
     load(url, a).then((content) => {
       if (!pop.isConnected) return;
-      const style = SOURCE_STYLES[content.style];
+      // A nested popup takes the look of the popup it was opened from.
+      const styleName = (parent && parent._style) || content.style;
+      const style = SOURCE_STYLES[styleName];
+      pop._style = styleName;
       if (style) {
-        pop.classList.add("popup-style-" + content.style);
+        pop.classList.add("popup-style-" + styleName);
         if (style.font) loadFont(style.font);
-        const logoUrl = content.logo || style.logo;
+        const logoUrl = (content.style === styleName && content.logo) || style.logo;
         if (logoUrl) {
           const logo = document.createElement("img");
           logo.className = "popup-logo";
@@ -360,8 +357,6 @@
       const text = document.createElement("div");
       text.className = "popup-text";
       text.appendChild(content.body.cloneNode(true));
-      // Branded popups keep their source's look, so no icons inside them.
-      if (!style) text.querySelectorAll("a[href]").forEach(decorateLink);
       body.replaceChildren(text);
       if (content.image) {
         const img = document.createElement("img");
@@ -424,14 +419,14 @@
       let lo = 0, hi = full.length;
       while (lo < hi) {
         const mid = (lo + hi + 1) >> 1;
-        cut.textContent = full.slice(0, mid) + "…";
+        cut.textContent = full.slice(0, mid) + "\u2026";
         if (bottomOf(cut) <= limit) lo = mid; else hi = mid - 1;
       }
       let kept = full.slice(0, lo);
       if (lo < full.length && /\s/.test(kept)) kept = kept.replace(/\s+\S*$/, "");
       kept = kept.replace(/[\s,;:.\u2014\u2013-]+$/, "");
       if (kept) {
-        cut.textContent = kept + "…";
+        cut.textContent = kept + "\u2026";
         removeAfter(cut, box);
         return;
       }
@@ -446,7 +441,7 @@
     }
     // End on "…" only when the last thing shown is running text.
     if (lastText && lastText.isConnected && lastText.parentElement.closest("p, li, blockquote")) {
-      lastText.textContent = lastText.textContent.replace(/[\s,;:.\u2014\u2013-]+$/, "") + "…";
+      lastText.textContent = lastText.textContent.replace(/[\s,;:.\u2014\u2013-]+$/, "") + "\u2026";
     }
   }
 
@@ -543,7 +538,6 @@
 
   // ── Init ────────────────────────────────────────────────────────────────
 
-  document.querySelectorAll("main a[href]").forEach(decorateLink);
   // Fetch source fonts early so branded popups don't reflow when they open.
   if (document.querySelector('main a[href*="mercatus.org"]')) loadFont(SOURCE_STYLES.mercatus.font);
   annotations(); // warm the cache so the first external popup is instant
