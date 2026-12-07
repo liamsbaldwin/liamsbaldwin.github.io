@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Review: Working — Liam Baldwin</title>
+    <meta name="description" content="Liam Baldwin's review and notes on Working by Robert Caro - insights into the craft of biography writing." />
+    <link rel="canonical" href="https://liambald.win/reviews/working" />
+    <!-- Open Graph -->
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Review: Working — Liam Baldwin" />
+    <meta property="og:description" content="Review and notes on Working by Robert Caro - insights into the craft of biography writing." />
+    <meta property="og:url" content="https://liambald.win/reviews/working" />
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="Review: Working — Liam Baldwin" />
+    <meta name="twitter:description" content="Review and notes on Working by Robert Caro - insights into the craft of biography writing." />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main class="page">
+      <h1>Working</h1>
+      <p><em>by Robert Caro</em></p>
+
+      <h2>Notes</h2>
+      <p class="date-meta">January 14, 2026</p>
+      
+      <p>
+      I <a href="https://www.dwarkesh.com/p/lyndon-johnson">heard</a> that I <i>must</i> read Robert Caro's multi-volume biography of Lyndon Johnson. These books are exactly the opposite of the kind I typically read (despite still being nonfiction; it's going to be very diffficult to get me to break from that habit even once), so I went ahead and ordered the first volume. When ordering it, ThriftBooks<sup><a href="#fn1" id="ref1">1</a></sup> suggested also a shorter book by Caro, titled <i>Working</i>. I figured that—if a guy can write so well about people like LBJ and Robert Moses, so well that even I was compelled to read their works—I could gain a lot from understanding explicitly what sets them apart in their craft. 
+      </p>
+
+      <p>
+      I am working my way through the book, and I'll write down my thoughts here when I finish in a few days.
+      </p>
+      
+      <div class="footnotes">
+        <p id="fn1"><sup><a href="#ref1">1</a></sup></p>
+      
+      <p>
+      I very seldom hear it mentioned, but <a href="https://www.thriftbooks.com/">ThriftBooks</a> is an incredible site for purchasing used books, especially more niche academic works or textbooks.
+      </p>
+
+        
+      <p>
+        <a href="/reading">← Back to reading list</a>
+      </p>
+    </main>
+
+    <!-- Dark mode toggle -->
+    <button class="theme-toggle" id="themeToggle" aria-label="Toggle dark mode" type="button">
+      <!-- simple outline moon (SVG) -->
+      <svg class="moon-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path
+          d="M21 14.5A8.5 8.5 0 0 1 9.5 3a6.5 6.5 0 1 0 11.5 11.5Z"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </svg>
+    </button>
+
+    <script>
+      (function () {
+        const KEY = "theme";
+        const root = document.documentElement;
+        const btn = document.getElementById("themeToggle");
+
+        // load saved theme
+        const saved = localStorage.getItem(KEY);
+        if (saved === "dark") root.classList.add("dark");
+
+        btn.addEventListener("click", () => {
+          root.classList.toggle("dark");
+          localStorage.setItem(KEY, root.classList.contains("dark") ? "dark" : "light");
+        });
+      })();
+    </script>
+
+  </body>
+</html>
