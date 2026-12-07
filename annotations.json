@@ -1,0 +1,17 @@
+{
+  "https://en.wikipedia.org/wiki/Georgia_College_%26_State_University": {
+    "title": "Georgia College",
+    "site": "Wikipedia",
+    "style": "wikipedia",
+    "logo": "previews/wikipedia-w.png",
+    "html": "<p><b>Georgia College and State University</b> (<b>Georgia College</b> or <b>GCSU</b>) is a <a href=\"https://en.wikipedia.org/wiki/Public_university\">public</a> <a href=\"https://en.wikipedia.org/wiki/Liberal_arts_college\">liberal arts university</a> institution located in <a href=\"https://en.wikipedia.org/wiki/Milledgeville,_Georgia\">Milledgeville, Georgia</a>, United States. Serving a student body of roughly 7,300, the university operates as a member of both the <a href=\"https://en.wikipedia.org/wiki/University_System_of_Georgia\">University System of Georgia</a> and the <a href=\"https://en.wikipedia.org/wiki/Council_of_Public_Liberal_Arts_Colleges\">Council of Public Liberal Arts Colleges</a>. The school officially received its designation as the state's \"Public Liberal Arts University\" from the <a href=\"https://en.wikipedia.org/wiki/Georgia_Board_of_Regents\">Georgia Board of Regents</a> in 1996.</p>",
+    "image": "previews/gcsu.webp"
+  },
+  "https://www.mercatus.org/emergent-ventures": {
+    "title": "Emergent Ventures",
+    "site": "Mercatus Center",
+    "style": "mercatus",
+    "logo": "previews/mercatus-mark.png",
+    "html": "<p>Emergent Ventures is a low-overhead fellowship and grant program administered by Mercatus Center Faculty Director Tyler Cowen, supporting thinkers and doers worldwide who pursue highly scalable, “zero to one” ideas to meaningfully improve society.</p>"
+  }
+}

@@ -1,0 +1,379 @@
+/* ── Link previews (see popups.js) ── */
+
+:root {
+  --popup-bg: #ffffff;
+  --popup-border: rgba(0, 0, 0, 0.18);
+  --popup-rule: rgba(0, 0, 0, 0.1);
+  --popup-muted: rgba(0, 0, 0, 0.5);
+  --popup-shadow: 0 10px 34px rgba(0, 0, 0, 0.16);
+  --popup-font-size: calc(var(--body-font-size) * 0.8);
+  --popup-text-height: 13.5em; /* about 9 lines; longer text ends in "…" */
+
+  /* Wikipedia's own reading colors (Vector skin) */
+  --wiki-text: #202122;
+  --wiki-link: #3366cc;
+  --mercatus-link: #135a63;
+}
+
+html.dark {
+  --popup-bg: #1f1f1f;
+  --popup-border: rgba(255, 255, 255, 0.2);
+  --popup-rule: rgba(255, 255, 255, 0.1);
+  --popup-muted: rgba(255, 255, 255, 0.5);
+  --popup-shadow: 0 10px 34px rgba(0, 0, 0, 0.55);
+  --wiki-text: #eaecf0;
+  --wiki-link: #88a3e8;
+  --mercatus-link: #6fc3cc;
+}
+
+.popup-icon[data-name="wikipedia"] {
+  font-family: "Linux Libertine", "Hoefler Text", Georgia, "Times New Roman", serif;
+  letter-spacing: 0;
+}
+
+.popup-icon-svg {
+  background-color: currentColor;
+  -webkit-mask: var(--link-icon) center / contain no-repeat;
+  mask: var(--link-icon) center / contain no-repeat;
+}
+
+/* The popup itself */
+.popup {
+  position: absolute;
+  width: min(520px, calc(100vw - 24px));
+  overflow: hidden;
+
+  background: var(--popup-bg);
+  color: var(--text);
+  border: 1px solid var(--popup-border);
+  box-shadow: var(--popup-shadow);
+
+  font-size: var(--popup-font-size);
+  line-height: 1.5;
+
+  opacity: 0;
+  transform: translateY(3px);
+  transition: opacity 140ms ease, transform 140ms ease,
+    background-color 220ms ease, color 220ms ease;
+}
+
+.popup.visible {
+  opacity: 1;
+  transform: none;
+}
+
+.popup.popup-compact {
+  width: min(420px, calc(100vw - 24px));
+}
+
+/* Title bar */
+.popup-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 6px 5px 12px;
+  border-bottom: 1px solid var(--popup-rule);
+  font-size: 15px;
+  line-height: 1.3;
+  flex: none;
+}
+
+.popup-icon {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  min-width: 16px;
+  height: 16px;
+  color: #1a73e8;
+}
+
+.popup-icon img {
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+}
+
+.popup-icon-text {
+  font-size: 11px;
+  letter-spacing: 0.02em;
+}
+
+.popup-icon-text[data-name="wikipedia"] {
+  font-size: 16px;
+}
+
+.popup-icon-svg {
+  width: 13px;
+  height: 13px;
+  min-width: 0;
+}
+
+.popup-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.popup-source {
+  flex: none;
+  font-size: 13px;
+  color: var(--popup-muted);
+}
+
+.popup-close {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--popup-muted);
+  font: inherit;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.popup-close:hover {
+  color: var(--text);
+  background: var(--popup-rule);
+}
+
+/* Body: same typography as the site, just a size smaller. It never
+   scrolls; popups.js cuts the text off with "…" where it stops fitting. */
+.popup-body {
+  padding: 14px 18px 16px;
+}
+
+.popup-text {
+  max-height: var(--popup-text-height);
+  overflow: hidden;
+}
+
+/* Justified on both sides; a long word at a line end is hyphenated
+   rather than leaving wide gaps */
+.popup-text p,
+.popup-text li {
+  text-align: justify;
+  hyphens: auto;
+}
+
+/* Pages from this site get a little more room, enough for a row of covers */
+.popup-local {
+  --popup-text-height: 16em;
+}
+
+/* Titles of pages on this site read as headings, not links */
+.popup-local .popup-title {
+  color: var(--text);
+}
+
+.popup-text > :last-child,
+.popup-text > :last-child > :last-child {
+  margin-bottom: 0;
+}
+
+/* Picture under the text, as wide as the text */
+.popup-figure {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 14px;
+}
+
+/* Source logo in place of the small icon */
+.popup-logo {
+  flex: none;
+  height: 22px;
+  width: auto;
+}
+
+/* ── Wikipedia: Wikipedia's own body font and colors ── */
+.popup-style-wikipedia .popup-bar {
+  gap: 10px;
+  padding-left: 14px;
+}
+
+.popup-style-wikipedia .popup-logo {
+  height: 24px;
+}
+
+html.dark .popup-style-wikipedia .popup-logo {
+  filter: invert(1);
+}
+
+.popup-style-wikipedia .popup-text {
+  font-family: sans-serif;
+}
+
+/* Wikipedia's article-title face */
+.popup-style-wikipedia .popup-title {
+  font-family: "Linux Libertine", "Georgia", "Times", "Source Serif Pro", serif;
+  font-size: 21px;
+  color: var(--wiki-text);
+}
+
+.popup-style-wikipedia .popup-text {
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--wiki-text);
+}
+
+.popup-style-wikipedia .popup-text p {
+  margin-bottom: 8px;
+}
+
+.popup-style-wikipedia .popup-text a {
+  color: var(--wiki-link);
+}
+
+/* ── Mercatus Center ── */
+.popup-style-mercatus .popup-bar {
+  gap: 10px;
+  padding-left: 14px;
+}
+
+.popup-style-mercatus .popup-logo {
+  height: 20px;
+}
+
+html.dark .popup-style-mercatus .popup-logo {
+  filter: brightness(2.2) saturate(0.8);
+}
+
+.popup-style-mercatus .popup-title,
+.popup-style-mercatus .popup-text {
+  font-family: "Montserrat", "Gotham", "Helvetica Neue", Arial, sans-serif;
+}
+
+.popup-style-mercatus .popup-title {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.popup-style-mercatus .popup-text {
+  font-size: 14.5px;
+  line-height: 1.65;
+}
+
+.popup-style-mercatus .popup-text a {
+  color: var(--mercatus-link);
+}
+
+.popup-body p {
+  margin: 0 0 12px 0;
+}
+
+.popup-body h2 {
+  margin: 20px 0 8px;
+  font-size: 1.3em;
+}
+
+.popup-body h3 {
+  margin: 16px 0 6px;
+  font-size: 1.12em;
+}
+
+.popup-body blockquote {
+  margin: 14px 0;
+  padding-left: 16px;
+}
+
+.popup-body .footnotes {
+  margin-top: 20px;
+  padding-top: 12px;
+}
+
+.popup-meta,
+.popup-loading,
+.popup-empty {
+  color: var(--popup-muted);
+  font-size: 0.88em;
+}
+
+.popup-body .popup-meta {
+  margin-bottom: 8px;
+  text-align: left;
+}
+
+.popup-empty {
+  padding-bottom: 10px;
+}
+
+/* Own pages scaled down to fit */
+.popup-page .layout {
+  display: block;
+}
+
+.popup-page .photo-col {
+  float: right;
+  transform: none;
+  margin: 0 0 8px 14px;
+}
+
+.popup-page .photo {
+  width: 120px;
+  height: 150px;
+}
+
+.popup-page .photo-caption {
+  display: none;
+}
+
+/* Book covers: one row, together exactly as wide as the text */
+.popup-page .book-row {
+  flex-wrap: nowrap;
+  gap: 10px;
+}
+
+.popup-page .book-item {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.popup-page h2 {
+  margin-top: 12px;
+}
+
+.popup-page .book-card {
+  width: 100%;
+  border-radius: 8px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
+}
+
+.popup-page .book-overlay {
+  padding: 6px;
+}
+
+.popup-page .book-title {
+  font-size: 10px;
+  margin-bottom: 2px;
+}
+
+.popup-page .book-author {
+  font-size: 8px;
+}
+
+.popup-page .review-link {
+  opacity: 1;
+  margin-top: 4px;
+  font-size: 10px;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.popup-page .recent-desc {
+  display: none;
+}
+
+.popup-page .recent-expand {
+  display: none;
+}
+
+.popup-page .recent-row {
+  gap: 12px;
+}
