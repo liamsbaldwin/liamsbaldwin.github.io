@@ -367,6 +367,7 @@
         body.appendChild(img);
       }
       pop.classList.toggle("popup-compact", !!content.compact);
+      fitWidth(pop, text);
       clamp(text);
       position(pop, a);
     });
@@ -380,6 +381,23 @@
     link.rel = "stylesheet";
     link.href = href;
     document.head.appendChild(link);
+  }
+
+  // A two-line justified paragraph spreads its first line's words far apart.
+  // Widen the popup (within reason) so such a paragraph fits on one line.
+  function fitWidth(pop, text) {
+    const maxText = Math.min(640, document.documentElement.clientWidth - 24 - (pop.offsetWidth - text.clientWidth));
+    let need = 0;
+    text.querySelectorAll("p").forEach((p) => {
+      const lineHeight = parseFloat(getComputedStyle(p).lineHeight);
+      if (Math.round(p.getBoundingClientRect().height / lineHeight) !== 2) return;
+      p.style.whiteSpace = "nowrap";
+      need = Math.max(need, p.scrollWidth);
+      p.style.whiteSpace = "";
+    });
+    if (need > text.clientWidth && need <= maxText) {
+      pop.style.width = Math.ceil(need + pop.offsetWidth - text.clientWidth + 2) + "px";
+    }
   }
 
   // Cut the text off with "…" at the last word that fits. Everything after
