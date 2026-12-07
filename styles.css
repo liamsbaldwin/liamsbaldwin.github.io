@@ -487,6 +487,7 @@ html.dark .book-card:focus-visible {
 }
 
 .review-link {
+  display: none; /* "read my review" links paused for now; remove this line to restore */
   position: relative;
   z-index: 1;
   margin-top: 8px;
