@@ -7,6 +7,7 @@
 //     scripts/build_annotations.py (browsers can't fetch other sites directly).
 //
 // Popups use the site's own styles, so they follow light/dark mode for free.
+// A popup never scrolls: text that doesn't fit is cut off with "…".
 (function () {
   const OPEN_DELAY = 400;   // ms of hovering before a popup appears
   const CLOSE_DELAY = 300;  // ms of grace after leaving before it disappears
@@ -19,6 +20,12 @@
   const siteRoot = new URL(".", scriptUrl); // the site lives wherever popups.js does
   const annotationsUrl = new URL("annotations.json", scriptUrl).href;
   const siteIconUrl = new URL("icon-32.png", scriptUrl).href;
+
+  // Sources whose popups get their own logo, title font and text style.
+  const SOURCE_STYLES = {
+    wikipedia: { logo: new URL("previews/wikipedia-w.png", scriptUrl).href },
+    mercatus: { font: "https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600&display=swap" },
+  };
 
   // ── Link icons ──────────────────────────────────────────────────────────
 
@@ -142,41 +149,48 @@
     const key = url.href;
     if (!cache.has(key)) {
       const loader = { wikipedia: loadWikipedia, local: loadLocal, external: loadAnnotation }[kindOf(url)];
-      cache.set(key, loader(url, a).catch(() => loadAnnotation(url, a)));
+      // A hand-checked entry in annotations.json beats a live fetch.
+      cache.set(key, annotations()
+        .then((all) => (entryFor(all, url, a) ? loadAnnotation(url, a) : loader(url, a)))
+        .catch(() => loadAnnotation(url, a)));
     }
     return cache.get(key);
   }
 
-  async function loadWikipedia(url) {
+  function entryFor(all, url, a) {
+    const entry = all[url.href] || all[a.getAttribute("href")];
+    return entry && entry.html ? entry : null;
+  }
+
+  // The article's first paragraph, links included.
+  async function loadWikipedia(url, a) {
     const title = decodeURIComponent(url.pathname.slice("/wiki/".length));
     const api =
       url.origin +
-      "/w/api.php?action=query&format=json&formatversion=2&origin=*&redirects=1" +
-      "&prop=extracts|pageimages&exintro=1&piprop=thumbnail&pithumbsize=320&titles=" +
-      encodeURIComponent(title);
+      "/w/api.php?action=parse&format=json&formatversion=2&origin=*&redirects=1" +
+      "&prop=text&section=0&page=" + encodeURIComponent(title);
     const res = await fetch(api);
     if (!res.ok) throw new Error("wikipedia " + res.status);
-    const page = (await res.json()).query.pages[0];
-    if (!page || page.missing || !page.extract) throw new Error("no extract");
+    const html = (await res.json()).parse.text;
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    const p = Array.from(doc.querySelectorAll(".mw-parser-output > p")).find((p) => p.textContent.trim());
+    if (!p) throw new Error("no lead paragraph");
+    p.querySelectorAll("sup.reference, .mw-ref, style").forEach((el) => el.remove());
     const body = document.createElement("div");
-    if (page.thumbnail) {
-      const img = document.createElement("img");
-      img.className = "popup-thumb";
-      img.src = page.thumbnail.source;
-      img.alt = "";
-      body.appendChild(img);
-    }
-    body.appendChild(sanitize(page.extract, url));
-    return { title: page.title, source: "Wikipedia", body };
+    body.appendChild(sanitize(p.outerHTML, url));
+    return { title: a.textContent.trim(), style: "wikipedia", body };
   }
 
   async function loadLocal(url, a) {
     // Absolute links to liambald.win still preview the local copy when testing,
     // and root-relative paths resolve against the site root (for previews hosted
     // in a subfolder).
-    const fetchUrl = url.origin === siteRoot.origin && url.pathname.startsWith(siteRoot.pathname)
-      ? url
-      : new URL(url.pathname.replace(/^\//, "") + url.search, siteRoot);
+    const fromRoot = (path) => new URL(path.replace(/^\//, ""), siteRoot);
+    let fetchUrl = url.origin === siteRoot.origin && url.pathname.startsWith(siteRoot.pathname)
+      ? new URL(url.href)
+      : fromRoot(url.pathname + url.search);
+    // Clean URLs (/reading) are folders with an index.html inside.
+    if (!/\.html?$/.test(fetchUrl.pathname)) fetchUrl.pathname = fetchUrl.pathname.replace(/\/?$/, "/index.html");
     const res = await fetch(fetchUrl);
     if (!res.ok) throw new Error("local " + res.status);
     const doc = new DOMParser().parseFromString(await res.text(), "text/html");
@@ -184,8 +198,9 @@
     if (!main) throw new Error("not a site page"); // e.g. a separate app
 
     // Resolve relative links/images against the page they came from.
-    main.querySelectorAll("[href]").forEach((el) => el.setAttribute("href", new URL(el.getAttribute("href"), fetchUrl).href));
-    main.querySelectorAll("[src]").forEach((el) => el.setAttribute("src", new URL(el.getAttribute("src"), fetchUrl).href));
+    const resolve = (v) => (/^\/(?!\/)/.test(v) ? fromRoot(v) : new URL(v, fetchUrl)).href;
+    main.querySelectorAll("[href]").forEach((el) => el.setAttribute("href", resolve(el.getAttribute("href"))));
+    main.querySelectorAll("[src]").forEach((el) => el.setAttribute("src", resolve(el.getAttribute("src"))));
     main.querySelectorAll("script, .theme-toggle, iframe").forEach((el) => el.remove());
     // Drop "← Back to ..." footers; they mean nothing inside a popup.
     main.querySelectorAll("p").forEach((p) => {
@@ -213,7 +228,7 @@
 
   async function loadAnnotation(url, a) {
     const all = await annotations();
-    const entry = all[url.href] || all[a.getAttribute("href")];
+    const entry = entryFor(all, url, a) || all[url.href];
     const body = document.createElement("div");
     if (!entry || !entry.html) {
       // Not annotated yet (run scripts/build_annotations.py): show where it goes.
@@ -235,9 +250,13 @@
       body.appendChild(p);
     }
     body.appendChild(sanitize(entry.html, url));
+    const asset = (path) => path && new URL(path, annotationsUrl).href;
     return {
       title: entry.title || a.textContent.trim(),
-      source: entry.site || url.hostname.replace(/^www\./, ""),
+      source: entry.style ? "" : entry.site || url.hostname.replace(/^www\./, ""),
+      style: entry.style,
+      logo: asset(entry.logo),
+      image: asset(entry.image),
       body,
     };
   }
@@ -322,13 +341,130 @@
 
     load(url, a).then((content) => {
       if (!pop.isConnected) return;
+      const style = SOURCE_STYLES[content.style];
+      if (style) {
+        pop.classList.add("popup-style-" + content.style);
+        if (style.font) loadFont(style.font);
+        const logoUrl = content.logo || style.logo;
+        if (logoUrl) {
+          const logo = document.createElement("img");
+          logo.className = "popup-logo";
+          logo.src = logoUrl;
+          logo.alt = "";
+          bar.firstChild.replaceWith(logo);
+        }
+      }
       titleLink.textContent = content.title;
       source.textContent = content.source || "";
-      body.replaceChildren(content.body.cloneNode(true));
-      body.querySelectorAll("a[href]").forEach(decorateLink);
+
+      const text = document.createElement("div");
+      text.className = "popup-text";
+      text.appendChild(content.body.cloneNode(true));
+      // Branded popups keep their source's look, so no icons inside them.
+      if (!style) text.querySelectorAll("a[href]").forEach(decorateLink);
+      body.replaceChildren(text);
+      if (content.image) {
+        const img = document.createElement("img");
+        img.className = "popup-figure";
+        img.src = content.image;
+        img.alt = "";
+        img.addEventListener("load", () => position(pop, a));
+        body.appendChild(img);
+      }
       pop.classList.toggle("popup-compact", !!content.compact);
+      clamp(text);
       position(pop, a);
     });
+  }
+
+  const fontsLoaded = new Set();
+  function loadFont(href) {
+    if (fontsLoaded.has(href)) return;
+    fontsLoaded.add(href);
+    const link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href = href;
+    document.head.appendChild(link);
+  }
+
+  // Cut the text off with "…" at the last word that fits. Everything after
+  // the cut is removed, so nothing hangs past the popup's edge.
+  function clamp(box) {
+    if (box.scrollHeight <= box.clientHeight + 1) return;
+    const limit = box.getBoundingClientRect().top + box.clientHeight;
+    const range = document.createRange();
+    const bottomOf = (node) => {
+      range.selectNodeContents(node);
+      const rects = range.getClientRects();
+      return rects.length ? rects[rects.length - 1].bottom : -Infinity;
+    };
+    const visible = (node) => {
+      for (let el = node.parentElement; el && el !== box; el = el.parentElement) {
+        if (getComputedStyle(el).opacity === "0") return false;
+      }
+      return true;
+    };
+
+    const walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+    let cut = null, lastText = null, node;
+    while ((node = walker.nextNode())) {
+      if (node.nodeType === Node.TEXT_NODE) {
+        if (!node.textContent.trim()) continue;
+        if (bottomOf(node) > limit) { cut = node; break; }
+        if (visible(node)) lastText = node;
+      } else if (node.tagName === "IMG" && node.getBoundingClientRect().bottom > limit) {
+        cut = node;
+        break;
+      }
+    }
+    if (!cut) return;
+
+    if (cut.nodeType === Node.TEXT_NODE) {
+      const full = cut.textContent;
+      let lo = 0, hi = full.length;
+      while (lo < hi) {
+        const mid = (lo + hi + 1) >> 1;
+        cut.textContent = full.slice(0, mid) + "…";
+        if (bottomOf(cut) <= limit) lo = mid; else hi = mid - 1;
+      }
+      let kept = full.slice(0, lo);
+      if (lo < full.length && /\s/.test(kept)) kept = kept.replace(/\s+\S*$/, "");
+      kept = kept.replace(/[\s,;:.\u2014\u2013-]+$/, "");
+      if (kept) {
+        cut.textContent = kept + "…";
+        removeAfter(cut, box);
+        return;
+      }
+    }
+    removeAfter(cut, box);
+    removeUp(cut, box);
+    // Don't leave a heading with nothing under it.
+    let tail = box.lastElementChild;
+    while (tail && /^H[1-6]$/.test(tail.tagName)) {
+      tail.remove();
+      tail = box.lastElementChild;
+    }
+    // End on "…" only when the last thing shown is running text.
+    if (lastText && lastText.isConnected && lastText.parentElement.closest("p, li, blockquote")) {
+      lastText.textContent = lastText.textContent.replace(/[\s,;:.\u2014\u2013-]+$/, "") + "…";
+    }
+  }
+
+  function removeAfter(node, box) {
+    for (let n = node; n && n !== box; n = n.parentNode) {
+      while (n.nextSibling) n.nextSibling.remove();
+    }
+  }
+
+  // Remove a node, then any ancestors it leaves empty.
+  function removeUp(node, box) {
+    let parent = node.parentNode;
+    node.remove();
+    while (parent && parent !== box && !parent.textContent.trim() && !parent.querySelector("img")) {
+      const next = parent.parentNode;
+      parent.remove();
+      parent = next;
+    }
   }
 
   function allPopups() {
@@ -408,5 +544,7 @@
   // ── Init ────────────────────────────────────────────────────────────────
 
   document.querySelectorAll("main a[href]").forEach(decorateLink);
+  // Fetch source fonts early so branded popups don't reflow when they open.
+  if (document.querySelector('main a[href*="mercatus.org"]')) loadFont(SOURCE_STYLES.mercatus.font);
   annotations(); // warm the cache so the first external popup is instant
 })();

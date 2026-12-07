@@ -7,6 +7,12 @@
   --popup-muted: rgba(0, 0, 0, 0.5);
   --popup-shadow: 0 10px 34px rgba(0, 0, 0, 0.16);
   --popup-font-size: calc(var(--body-font-size) * 0.8);
+  --popup-text-height: 13.5em; /* about 9 lines; longer text ends in "…" */
+
+  /* Wikipedia's own reading colors (Vector skin) */
+  --wiki-text: #202122;
+  --wiki-link: #3366cc;
+  --mercatus-link: #135a63;
 }
 
 html.dark {
@@ -15,6 +21,9 @@ html.dark {
   --popup-rule: rgba(255, 255, 255, 0.1);
   --popup-muted: rgba(255, 255, 255, 0.5);
   --popup-shadow: 0 10px 34px rgba(0, 0, 0, 0.55);
+  --wiki-text: #eaecf0;
+  --wiki-link: #88a3e8;
+  --mercatus-link: #6fc3cc;
 }
 
 /* Inline icon after links to other sites */
@@ -56,10 +65,8 @@ a[data-link-icon-type="svg"]::after,
 /* The popup itself */
 .popup {
   position: absolute;
-  width: min(600px, calc(100vw - 24px));
-  max-height: min(480px, calc(100vh - 24px));
-  display: flex;
-  flex-direction: column;
+  width: min(520px, calc(100vw - 24px));
+  overflow: hidden;
 
   background: var(--popup-bg);
   color: var(--text);
@@ -160,11 +167,114 @@ a[data-link-icon-type="svg"]::after,
   background: var(--popup-rule);
 }
 
-/* Body: same typography as the site, just a size smaller */
+/* Body: same typography as the site, just a size smaller. It never
+   scrolls; popups.js cuts the text off with "…" where it stops fitting. */
 .popup-body {
-  overflow-y: auto;
-  padding: 14px 18px 4px;
-  overscroll-behavior: contain;
+  padding: 14px 18px 16px;
+}
+
+.popup-text {
+  max-height: var(--popup-text-height);
+  overflow: hidden;
+}
+
+.popup-text > :last-child,
+.popup-text > :last-child > :last-child {
+  margin-bottom: 0;
+}
+
+/* Picture under the text, as wide as the text */
+.popup-figure {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 14px;
+}
+
+/* Source logo in place of the small icon */
+.popup-logo {
+  flex: none;
+  height: 22px;
+  width: auto;
+}
+
+/* ── Wikipedia: Wikipedia's own body font and colors ── */
+.popup-style-wikipedia .popup-bar {
+  gap: 10px;
+  padding-left: 14px;
+}
+
+.popup-style-wikipedia .popup-logo {
+  height: 24px;
+}
+
+html.dark .popup-style-wikipedia .popup-logo {
+  filter: invert(1);
+}
+
+.popup-style-wikipedia .popup-title,
+.popup-style-wikipedia .popup-text {
+  font-family: sans-serif;
+}
+
+.popup-style-wikipedia .popup-title {
+  font-size: 19px;
+  color: var(--wiki-text);
+}
+
+.popup-style-wikipedia .popup-text {
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--wiki-text);
+}
+
+.popup-style-wikipedia .popup-text p {
+  text-align: left;
+  hyphens: manual;
+  margin-bottom: 8px;
+}
+
+.popup-style-wikipedia .popup-text a {
+  color: var(--wiki-link);
+}
+
+/* ── Mercatus Center ── */
+.popup-style-mercatus .popup-bar {
+  gap: 10px;
+  padding-left: 14px;
+}
+
+.popup-style-mercatus .popup-logo {
+  height: 20px;
+}
+
+html.dark .popup-style-mercatus .popup-logo {
+  filter: brightness(2.2) saturate(0.8);
+}
+
+.popup-style-mercatus .popup-title,
+.popup-style-mercatus .popup-text {
+  font-family: "Montserrat", "Gotham", "Helvetica Neue", Arial, sans-serif;
+}
+
+.popup-style-mercatus .popup-title {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.popup-style-mercatus .popup-text {
+  font-size: 14.5px;
+  line-height: 1.65;
+}
+
+.popup-style-mercatus .popup-text p {
+  text-align: left;
+  hyphens: manual;
+}
+
+.popup-style-mercatus .popup-text a {
+  color: var(--mercatus-link);
 }
 
 .popup-body p {
@@ -207,14 +317,6 @@ a[data-link-icon-type="svg"]::after,
   padding-bottom: 10px;
 }
 
-.popup-thumb {
-  float: right;
-  max-width: 140px;
-  max-height: 180px;
-  margin: 2px 0 8px 14px;
-  border: 1px solid var(--popup-rule);
-}
-
 /* Own pages scaled down to fit */
 .popup-page .layout {
   display: block;
@@ -236,11 +338,15 @@ a[data-link-icon-type="svg"]::after,
 }
 
 .popup-page .book-row {
-  gap: 14px;
+  gap: 12px;
+}
+
+.popup-page h2 {
+  margin-top: 12px;
 }
 
 .popup-page .book-card {
-  width: 104px;
+  width: 64px;
   border-radius: 8px;
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
 }
@@ -250,17 +356,20 @@ a[data-link-icon-type="svg"]::after,
 }
 
 .popup-page .book-title {
-  font-size: 14px;
-  margin-bottom: 4px;
+  font-size: 10px;
+  margin-bottom: 2px;
 }
 
 .popup-page .book-author {
-  font-size: 11px;
+  font-size: 8px;
 }
 
 .popup-page .review-link {
   opacity: 1;
-  font-size: 11px;
+  margin-top: 4px;
+  font-size: 10px;
+  line-height: 1.2;
+  text-align: center;
 }
 
 .popup-page .recent-desc {
