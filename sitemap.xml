@@ -5,23 +5,23 @@
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://liambald.win/reading</loc>
+    <loc>https://liambald.win/reading.html</loc>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://liambald.win/reviews/working</loc>
+    <loc>https://liambald.win/reviews/working.html</loc>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://liambald.win/reviews/becker-posner</loc>
+    <loc>https://liambald.win/reviews/becker-posner.html</loc>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://liambald.win/reviews/mostly-harmless</loc>
+    <loc>https://liambald.win/reviews/mostly-harmless.html</loc>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://liambald.win/reviews/wip-21</loc>
+    <loc>https://liambald.win/reviews/wip-21.html</loc>
     <priority>0.7</priority>
   </url>
 </urlset>
