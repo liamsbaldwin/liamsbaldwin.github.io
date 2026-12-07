@@ -229,7 +229,8 @@
       const shown = url.href.replace(/^https?:\/\/(www\.)?/, "").split(/[?#]/)[0];
       try { body.textContent = decodeURI(shown); } catch (e) { body.textContent = shown; }
       return {
-        title: (entry && entry.title) || a.textContent.trim() || url.hostname,
+        // A title without text is often a bot-check page ("Client Challenge"); use the link's words.
+        title: a.textContent.trim() || url.hostname,
         source: url.hostname.replace(/^www\./, ""),
         body,
         compact: true,
