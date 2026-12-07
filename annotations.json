@@ -22,6 +22,11 @@
   "https://liambald.win/collegemajors/": {
     "title": "How much money will I make?"
   },
+  "https://liambaldwin.substack.com/p/what-should-you-major-in-and-how": {
+    "title": "What should you major in, and how much will you make?",
+    "author": "Liam Baldwin",
+    "html": "<p>Near the end of undergrad I found some nice Department of Educationdata, and plotted the median earnings of all majors at my institution. I was personally interested in the numbers, but a large share of students switch their major throughout their time in college1, so a more explicit picture of how well graduates of particular programs are compensated should be valuable to them. In terms of simple expected earnings, this seems to be under-provided.</p><p>I was happy to find that economics graduates earned the most of all majors at my school. This wasn’t too surprising; the professorsexplicitlyuse cross-listed and liberal arts econ elective courses to recruit good students into the department, which is also very small with a competitive but collegial culture. I mention this not only because I’m indebted to our professors who saw a bored psychology student and badgered him to take some econ and math, but also because these wage differences are clearly<em>not causal wage premiums.</em>There is however, some niceevidencethat the economics major does causally increase earnings, and quite a lot!</p><p>Afriendemailed me yesterday asking for the plot, and I decided I should just create a site which replicates this plot, but for any university in America. Luckily, new agentic coding tools make this a lot easier for inexperienced programmers like myself, so I was able to get it together in with a little back and forth between Claude Code and I in between sets of bench press.</p>"
+  },
   "https://liamsbaldwin.github.io/collegemajors/": {
     "title": "How much money will I make?"
   },
